@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>HTML to Markdown</title>
+  <link href="https://cdn.jsdelivr.net/npm/element-plus/dist/index.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/github-markdown-css/github-markdown.css" rel="stylesheet">
+  <style>
+    body {
+      width: 800px;
+      min-height: 400px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .editor {
+      flex: 1;
+      min-height: 300px;
+    }
+    .preview {
+      flex: 1;
+      padding: 16px;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background-color: #fff;
+      overflow-y: auto;
+      min-height: 300px;
+    }
+    .markdown-body {
+      box-sizing: border-box;
+      min-width: 200px;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    textarea {
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      padding: 8px;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      font-family: monospace;
+      resize: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="container">
+      <div class="toolbar">
+        <div class="left-tools">
+          <button @click="convertCurrentPage" :disabled="converting">
+            转换当前页面
+          </button>
+          <button @click="toggleView">
+            {{ viewMode === 'edit' ? '预览' : '编辑' }}
+          </button>
+        </div>
+        <div class="right-tools">
+          <button @click="copyToClipboard">
+            复制内容
+          </button>
+          <button @click="downloadMarkdown">
+            下载文件
+          </button>
+        </div>
+      </div>
+      
+      <div class="content">
+        <div v-if="viewMode === 'edit'" class="editor">
+          <textarea v-model="markdown" placeholder="Markdown内容将显示在这里..."></textarea>
+        </div>
+        <div v-else class="preview markdown-body" v-html="renderedMarkdown"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markdown-it/dist/markdown-it.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html> 

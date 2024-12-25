@@ -1,0 +1,13 @@
+{
+  "name": "html2md-extension",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "generate-icons": "node scripts/generate-icons.js",
+    "build": "npm run generate-icons && node scripts/build.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.32.6",
+    "archiver": "^5.3.1"
+  }
+} 
