@@ -1,0 +1,33 @@
+{
+  "name": "html2md-server",
+  "version": "0.1.0",
+  "description": "HTML转Markdown服务端",
+  "main": "src/server.js",
+  "bin": {
+    "html2md": "src/cli.js"
+  },
+  "scripts": {
+    "test": "jest",
+    "start": "node src/server.js"
+  },
+  "keywords": [
+    "html",
+    "markdown",
+    "converter"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "node-fetch": "2.6.7",
+    "cheerio": "1.0.0-rc.12",
+    "turndown": "7.1.2",
+    "express": "4.18.2",
+    "cors": "2.8.5"
+  },
+  "devDependencies": {
+    "jest": "29.7.0"
+  }
+} 

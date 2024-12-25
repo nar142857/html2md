@@ -1,0 +1,24 @@
+{
+  "name": "html2md-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "@vueuse/components": "^10.7.2",
+    "@vueuse/core": "^10.7.2",
+    "element-plus": "^2.5.3",
+    "vue": "^3.3.11",
+    "markdown-it": "^13.0.1",
+    "github-markdown-css": "^5.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.5.2",
+    "vite": "^4.5.1"
+  }
+}
