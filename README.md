@@ -68,6 +68,140 @@ npm run dev
   - 复制内容到剪贴板
   - 下载为markdown文件
 
+## 部署说明
+
+### 开发环境
+
+1. 克隆仓库
+```bash
+git clone git@gitee.com:narc/html2md.git
+cd html2md
+```
+
+2. 安装依赖
+```bash
+# 安装服务端依赖
+cd server
+npm install
+
+# 安装客户端依赖
+cd ../client
+npm install
+
+# 安装扩展依赖（如需开发浏览器插件）
+cd ../extension
+npm install
+```
+
+3. 启动开发服务
+```bash
+# 终端1：启动服务端
+cd server
+npm start
+
+# 终端2：启动客户端
+cd client
+npm run dev
+```
+
+### 生产环境
+
+1. 构建客户端
+```bash
+cd client
+npm run build
+```
+
+2. 部署服务端
+```bash
+cd server
+# 安装PM2
+npm install -g pm2
+# 启动服务
+pm2 start src/server.js --name html2md
+```
+
+3. 配置Nginx（示例）
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    # 前端静态文件
+    location / {
+        root /path/to/html2md/client/dist;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # API代理
+    location /api/ {
+        proxy_pass http://localhost:7001/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+4. 环境变量配置
+```bash
+# 服务端配置（.env文件）
+PORT=7001                      # 服务端口
+NODE_ENV=production           # 环境标识
+ALLOWED_ORIGINS=your-domain.com # 允许的跨域来源
+```
+
+### Docker部署
+
+1. 构建镜像
+```bash
+# 构建服务端镜像
+docker build -t html2md-server -f server/Dockerfile .
+
+# 构建客户端镜像
+docker build -t html2md-client -f client/Dockerfile .
+```
+
+2. 使用Docker Compose启动服务
+```yaml
+# docker-compose.yml
+version: '3'
+services:
+  server:
+    image: html2md-server
+    ports:
+      - "7001:7001"
+    environment:
+      - NODE_ENV=production
+    restart: always
+
+  client:
+    image: html2md-client
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+    restart: always
+```
+
+3. 启动服务
+```bash
+docker-compose up -d
+```
+
+### 浏览器插件打包
+
+1. 构建插件
+```bash
+cd extension
+npm install
+npm run build
+```
+
+2. 发布插件
+- 生成的`dist/html2md-extension.zip`可以上传到Chrome Web Store
+- 或者直接在Chrome浏览器中以开发者模式加载
+
 ## 技术架构
 
 ### 服务端
@@ -108,6 +242,8 @@ npm run dev
 2. 部分网站可能有访问限制，导致无法获取内容
 3. 复杂的动态网页可能无法完全转换
 4. 建议在转换完成后检查结果，必要时进行手动调整
+5. 生产环境部署时需要正确配置跨域和安全设置
+6. Docker部署需要确保容器间的网络通信正常
 
 ## 贡献指南
 

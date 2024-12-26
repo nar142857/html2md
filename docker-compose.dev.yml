@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # 服务端
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: html2md-server-dev
+    restart: always
+    environment:
+      - NODE_ENV=development
+      - PORT=7001
+      - ALLOWED_ORIGINS=http://localhost:5173
+    volumes:
+      - ./server/src:/app/src
+      - ./server/node_modules:/app/node_modules
+    ports:
+      - "7001:7001"
+    networks:
+      - html2md-network-dev
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:7001"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 客户端
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    container_name: html2md-client-dev
+    restart: always
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./client/src:/app/src
+      - ./client/node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      server:
+        condition: service_healthy
+    networks:
+      - html2md-network-dev
+
+networks:
+  html2md-network-dev:
+    driver: bridge 
