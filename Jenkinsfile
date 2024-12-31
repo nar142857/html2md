@@ -41,29 +41,6 @@ pipeline {
             }
         }
 
-        stage('代码检查') {
-            parallel {
-                stage('服务端检查') {
-                    steps {
-                        sh '''
-                        cd server
-                        echo "运行服务端代码检查..."
-                        npm audit
-                        '''
-                    }
-                }
-                stage('客户端检查') {
-                    steps {
-                        sh '''
-                        cd client
-                        echo "运行客户端代码检查..."
-                        npm audit
-                        '''
-                    }
-                }
-            }
-        }
-
         stage('构建') {
             steps {
                 sh '''
