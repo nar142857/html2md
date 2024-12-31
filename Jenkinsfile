@@ -94,7 +94,7 @@ pipeline {
 
                     withCredentials([
                         usernamePassword(
-                            credentialsId: 'server-credentials',  // 需要在 CODING 平台添加此凭证
+                            credentialsId: '34eb2da4-a0da-4b55-9317-62d6e8aad98a',  // 使用实际的凭证 ID
                             usernameVariable: 'REMOTE_USERNAME',
                             passwordVariable: 'REMOTE_PASSWORD'
                         ),
