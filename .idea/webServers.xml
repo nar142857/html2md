@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="WebServers">
+    <option name="servers">
+      <webServer id="0a70d2f4-7743-4c51-9241-4f7154a80c11" name="html2md">
+        <fileTransfer rootFolder="/www/wwwroot/html2md" accessType="SFTP" host="47.101.210.21" port="22" sshConfigId="5aafb00d-09b0-4c42-b5f1-67764d7140b2" sshConfig="ecs-user@47.101.210.21:22 password">
+          <advancedOptions>
+            <advancedOptions dataProtectionLevel="Private" keepAliveTimeout="0" passiveMode="true" shareSSLContext="true" isUseSudo="true" />
+          </advancedOptions>
+        </fileTransfer>
+      </webServer>
+    </option>
+  </component>
+</project>
