@@ -12,6 +12,8 @@ pipeline {
         DOCKER_IMAGE_NAME_CLIENT = "${PROJECT_NAME.toLowerCase()}/html2md/client"
         DOCKER_IMAGE_VERSION = "${GIT_TAG ?: GIT_COMMIT}"
         DEPLOY_PATH = "/www/wwwroot/html2md"
+        REMOTE_HOST = "47.101.210.21"
+        REMOTE_USER = "ecs-user"
     }
 
     stages {
@@ -86,14 +88,15 @@ pipeline {
                 script {
                     def remoteConfig = [:]
                     remoteConfig.name = "production-server"
-                    remoteConfig.host = "${REMOTE_HOST}"
-                    remoteConfig.port = "${REMOTE_SSH_PORT}".toInteger()
+                    remoteConfig.host = REMOTE_HOST
+                    remoteConfig.port = 22
                     remoteConfig.allowAnyHosts = true
 
                     withCredentials([
-                        sshUserPrivateKey(
-                            credentialsId: "${REMOTE_CRED}",
-                            keyFileVariable: "privateKeyFilePath"
+                        usernamePassword(
+                            credentialsId: 'server-credentials',  // 需要在 CODING 平台添加此凭证
+                            usernameVariable: 'REMOTE_USERNAME',
+                            passwordVariable: 'REMOTE_PASSWORD'
                         ),
                         usernamePassword(
                             credentialsId: "${CODING_ARTIFACTS_CREDENTIALS_ID}",
@@ -101,8 +104,8 @@ pipeline {
                             passwordVariable: 'CODING_DOCKER_REG_PASSWORD'
                         )
                     ]) {
-                        remoteConfig.user = "${REMOTE_USER_NAME}"
-                        remoteConfig.identityFile = privateKeyFilePath
+                        remoteConfig.user = REMOTE_USERNAME
+                        remoteConfig.password = REMOTE_PASSWORD
 
                         // 登录 Docker 仓库
                         sshCommand(
@@ -165,14 +168,11 @@ pipeline {
     post {
         success {
             echo '部署成功，发送通知...'
-            // 添加成功通知逻辑
         }
         failure {
             echo '部署失败，发送通知...'
-            // 添加失败通知逻辑
         }
         always {
-            // 清理工作区
             cleanWs()
         }
     }
