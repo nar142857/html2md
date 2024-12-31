@@ -110,10 +110,10 @@ pipeline {
                     // 使用 CODING 凭证进行身份验证
                     withCredentials([
                         // 服务器SSH凭证
-                        sshKey(
-                            credentialsId: '1753ab0e-51e5-40b8-bbc1-9a81d0b7da4d',  // CODING平台配置的SSH凭证ID
-                            passwordVariable: '',
-                            keyFileVariable: 'SSH_KEY'
+                        sshUserPrivateKey(
+                            credentialsId: '1753ab0e-51e5-40b8-bbc1-9a81d0b7da4d',
+                            keyFileVariable: 'SSH_KEY',
+                            usernameVariable: 'SSH_USER'
                         ),
                         // Docker 制品库登录凭证
                         usernamePassword(
