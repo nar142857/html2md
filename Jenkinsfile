@@ -122,129 +122,31 @@ pipeline {
                             passwordVariable: 'DOCKER_PASSWORD'
                         )
                     ]) {
-                        // 使用 expect 脚本处理交互式密码输入
+                        // 使用 sshpass 进行远程操作
                         sh '''
                             # 安装必要的工具
-                            apt-get update && apt-get install -y expect sshpass
+                            apt-get update && apt-get install -y sshpass
 
-                            # 创建 expect 脚本用于自动化 SSH 登录和 Docker 登录
-                            cat > deploy.exp << "EOF"
-#!/usr/bin/expect -f
-# 设置超时时间为 30 秒
-set timeout 30
-
-# 获取环境变量
-set deploy_password [lindex $argv 0]
-set deploy_user [lindex $argv 1]
-set remote_host [lindex $argv 2]
-set docker_user [lindex $argv 3]
-set docker_password [lindex $argv 4]
-set docker_registry [lindex $argv 5]
-set deploy_path [lindex $argv 6]
-
-# 启用调试模式
-exp_internal 1
-log_user 1
-
-# 启动 SSH 连接，禁用主机密钥检查
-spawn ssh -o StrictHostKeyChecking=no $deploy_user@$remote_host
-
-# 处理密码提示和重试
-set retry_count 0
-set max_retries 3
-
-while {$retry_count < $max_retries} {
-    expect {
-        timeout {
-            puts "Error: Connection timed out"
-            exit 1
-        }
-        eof {
-            puts "Error: SSH connection failed"
-            exit 1
-        }
-        "Permission denied" {
-            puts "Password attempt $retry_count failed"
-            incr retry_count
-            if {$retry_count >= $max_retries} {
-                puts "Error: Maximum password attempts exceeded"
-                exit 1
-            }
-            exp_continue
-        }
-        "password:" {
-            puts "Sending password (attempt $retry_count)"
-            send -- "$deploy_password\r"
-            exp_continue
-        }
-        -re "\\$ $" {
-            puts "Successfully logged in"
-            break
-        }
-    }
-}
-
-# 执行 Docker 登录
-puts "Executing Docker login..."
-send -- "sudo -S docker login -u $docker_user -p $docker_password $docker_registry\r"
-
-# 处理 sudo 密码提示
-expect {
-    timeout {
-        puts "Error: sudo password prompt timed out"
-        exit 1
-    }
-    "password for $deploy_user:" {
-        send -- "$deploy_password\r"
-    }
-    "Login Succeeded" {
-        puts "Docker login successful (no sudo password required)"
-    }
-}
-
-# 等待 Docker 登录结果
-expect {
-    timeout {
-        puts "Error: Docker login timed out"
-        exit 1
-    }
-    "Login Succeeded" {
-        puts "Docker login successful"
-        send -- "mkdir -p $deploy_path\r"
-    }
-    "Login failed" {
-        puts "Error: Docker login failed"
-        exit 1
-    }
-}
-
-# 等待目录创建完成
-expect {
-    timeout {
-        puts "Error: mkdir command timed out"
-        exit 1
-    }
-    -re "\\$ $" {
-        puts "Directory created successfully"
-    }
-}
-
-# 退出 SSH 会话
-send -- "exit\r"
-expect eof
-EOF
-
-                            # 设置脚本权限并执行
-                            chmod +x deploy.exp
-                            ./deploy.exp "$DEPLOY_PASSWORD" "$DEPLOY_USER" "$REMOTE_HOST" "$DOCKER_USER" "$DOCKER_PASSWORD" "$DOCKER_REGISTRY" "$DEPLOY_PATH"
-
-                            # 使用 sshpass 进行后续操作
+                            # 设置 SSH 选项
+                            SSH_OPTS="-o StrictHostKeyChecking=no -o ConnectTimeout=30"
+                            
+                            echo "Setting up remote environment..."
+                            # 创建部署目录
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "mkdir -p $DEPLOY_PATH"
+                            
                             echo "Copying configuration files..."
-                            sshpass -p "$DEPLOY_PASSWORD" scp -o ConnectTimeout=30 docker-compose.yml $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
-                            sshpass -p "$DEPLOY_PASSWORD" scp -o ConnectTimeout=30 nginx.conf $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
+                            # 复制配置文件到远程服务器
+                            sshpass -p "$DEPLOY_PASSWORD" scp $SSH_OPTS docker-compose.yml $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
+                            sshpass -p "$DEPLOY_PASSWORD" scp $SSH_OPTS nginx.conf $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
 
-                            echo "Executing deployment commands..."
-                            sshpass -p "$DEPLOY_PASSWORD" ssh -o ConnectTimeout=30 -o StrictHostKeyChecking=no $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
+                            echo "Logging into Docker registry..."
+                            # 在远程服务器上登录 Docker 制品库
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
+                                echo '$DEPLOY_PASSWORD' | sudo -S docker login -u '$DOCKER_USER' -p '$DOCKER_PASSWORD' '$DOCKER_REGISTRY'"
+
+                            echo "Updating configuration and deploying..."
+                            # 更新配置并部署服务
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
                                 echo '$DEPLOY_PASSWORD' | sudo -S sed -i 's|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
                                 echo '$DEPLOY_PASSWORD' | sudo -S sed -i 's|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
                                 echo '$DEPLOY_PASSWORD' | sudo -S docker-compose down && \\
