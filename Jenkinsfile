@@ -1,8 +1,8 @@
 pipeline {
     agent {
         docker {
-            image 'node:18-alpine'
-            args '-v /root/.npm:/root/.npm'  // 缓存 npm 包
+            image 'cimg/node:18.19-browsers'  // 使用 CircleCI 的镜像，包含 Node.js 和 Docker
+            args '-v /var/run/docker.sock:/var/run/docker.sock -v /root/.npm:/root/.npm'  // 挂载 Docker socket
         }
     }
 
