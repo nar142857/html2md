@@ -128,19 +128,19 @@ pipeline {
                             apt-get update && apt-get install -y expect
 
                             # 创建 expect 脚本用于自动化 SSH 登录和 Docker 登录
-                            cat << 'EOF' > deploy.exp
+                            cat > deploy.exp << 'EOF'
 #!/usr/bin/expect -f
 # 设置超时时间，-1 表示永不超时
 set timeout -1
 
-# 设置变量
-set deploy_password "${DEPLOY_PASSWORD}"
-set deploy_user "${DEPLOY_USER}"
-set remote_host "${REMOTE_HOST}"
-set docker_user "${DOCKER_USER}"
-set docker_password "${DOCKER_PASSWORD}"
-set docker_registry "${DOCKER_REGISTRY}"
-set deploy_path "${DEPLOY_PATH}"
+# 获取环境变量
+set deploy_password [lindex \$argv 0]
+set deploy_user [lindex \$argv 1]
+set remote_host [lindex \$argv 2]
+set docker_user [lindex \$argv 3]
+set docker_password [lindex \$argv 4]
+set docker_registry [lindex \$argv 5]
+set deploy_path [lindex \$argv 6]
 
 # 启动 SSH 连接，禁用主机密钥检查
 spawn ssh -o StrictHostKeyChecking=no \$deploy_user@\$remote_host
@@ -175,7 +175,7 @@ EOF
 
                             # 设置脚本权限并执行
                             chmod +x deploy.exp
-                            ./deploy.exp
+                            ./deploy.exp "${DEPLOY_PASSWORD}" "${DEPLOY_USER}" "${REMOTE_HOST}" "${DOCKER_USER}" "${DOCKER_PASSWORD}" "${DOCKER_REGISTRY}" "${DEPLOY_PATH}"
 
                             # 安装 sshpass 用于非交互式 SSH 操作
                             apt-get install -y sshpass
