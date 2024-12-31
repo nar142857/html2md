@@ -149,38 +149,44 @@ log_user 1
 # 启动 SSH 连接，禁用主机密钥检查
 spawn ssh -o StrictHostKeyChecking=no $deploy_user@$remote_host
 
-# 处理密码提示
-expect {
-    timeout {
-        puts "Error: Connection timed out"
-        exit 1
-    }
-    eof {
-        puts "Error: SSH connection failed"
-        exit 1
-    }
-    "password:" {
-        send "$deploy_password\r"
-    }
-}
+# 处理密码提示和重试
+set retry_count 0
+set max_retries 3
 
-# 等待登录完成
-expect {
-    timeout {
-        puts "Error: Login timed out"
-        exit 1
-    }
-    eof {
-        puts "Error: SSH connection closed"
-        exit 1
-    }
-    "\\$" {
-        puts "Successfully logged in"
+while {$retry_count < $max_retries} {
+    expect {
+        timeout {
+            puts "Error: Connection timed out"
+            exit 1
+        }
+        eof {
+            puts "Error: SSH connection failed"
+            exit 1
+        }
+        "Permission denied" {
+            puts "Password attempt $retry_count failed"
+            incr retry_count
+            if {$retry_count >= $max_retries} {
+                puts "Error: Maximum password attempts exceeded"
+                exit 1
+            }
+            exp_continue
+        }
+        "password:" {
+            puts "Sending password (attempt $retry_count)"
+            send -- "$deploy_password\r"
+            exp_continue
+        }
+        -re "\\$ $" {
+            puts "Successfully logged in"
+            break
+        }
     }
 }
 
 # 执行 Docker 登录
-send "sudo -S docker login -u $docker_user -p $docker_password $docker_registry\r"
+puts "Executing Docker login..."
+send -- "sudo -S docker login -u $docker_user -p $docker_password $docker_registry\r"
 
 # 处理 sudo 密码提示
 expect {
@@ -189,7 +195,10 @@ expect {
         exit 1
     }
     "password for $deploy_user:" {
-        send "$deploy_password\r"
+        send -- "$deploy_password\r"
+    }
+    "Login Succeeded" {
+        puts "Docker login successful (no sudo password required)"
     }
 }
 
@@ -201,7 +210,7 @@ expect {
     }
     "Login Succeeded" {
         puts "Docker login successful"
-        send "mkdir -p $deploy_path\r"
+        send -- "mkdir -p $deploy_path\r"
     }
     "Login failed" {
         puts "Error: Docker login failed"
@@ -215,13 +224,13 @@ expect {
         puts "Error: mkdir command timed out"
         exit 1
     }
-    "\\$" {
+    -re "\\$ $" {
         puts "Directory created successfully"
     }
 }
 
 # 退出 SSH 会话
-send "exit\r"
+send -- "exit\r"
 expect eof
 EOF
 
