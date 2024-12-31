@@ -123,72 +123,72 @@ pipeline {
                         )
                     ]) {
                         // 使用 expect 脚本处理交互式密码输入
-                        sh """
+                        sh '''
                             # 安装必要的工具
                             apt-get update && apt-get install -y expect
 
                             # 创建 expect 脚本用于自动化 SSH 登录和 Docker 登录
-                            cat > deploy.exp << 'EOF'
+                            cat > deploy.exp << "EOF"
 #!/usr/bin/expect -f
 # 设置超时时间，-1 表示永不超时
 set timeout -1
 
 # 获取环境变量
-set deploy_password [lindex \$argv 0]
-set deploy_user [lindex \$argv 1]
-set remote_host [lindex \$argv 2]
-set docker_user [lindex \$argv 3]
-set docker_password [lindex \$argv 4]
-set docker_registry [lindex \$argv 5]
-set deploy_path [lindex \$argv 6]
+set deploy_password [lindex $argv 0]
+set deploy_user [lindex $argv 1]
+set remote_host [lindex $argv 2]
+set docker_user [lindex $argv 3]
+set docker_password [lindex $argv 4]
+set docker_registry [lindex $argv 5]
+set deploy_path [lindex $argv 6]
 
 # 启动 SSH 连接，禁用主机密钥检查
-spawn ssh -o StrictHostKeyChecking=no \$deploy_user@\$remote_host
+spawn ssh -o StrictHostKeyChecking=no $deploy_user@$remote_host
 
 # 处理密码提示
 expect {
     "password:" {
-        send "\$deploy_password\\r"
+        send "$deploy_password\\r"
         exp_continue
     }
-    "\\\\$" {
-        send "sudo -S docker login -u \$docker_user -p \$docker_password \$docker_registry\\r"
+    "\\$" {
+        send "sudo -S docker login -u $docker_user -p $docker_password $docker_registry\\r"
     }
 }
 
 # 处理 sudo 密码提示和 Docker 登录结果
 expect {
-    "password for \$deploy_user:" {
-        send "\$deploy_password\\r"
+    "password for $deploy_user:" {
+        send "$deploy_password\\r"
         exp_continue
     }
     "Login Succeeded" {
-        send "mkdir -p \$deploy_path\\r"
+        send "mkdir -p $deploy_path\\r"
     }
 }
 
 # 退出 SSH 会话
-expect "\\\\$"
+expect "\\$"
 send "exit\\r"
 expect eof
 EOF
 
                             # 设置脚本权限并执行
                             chmod +x deploy.exp
-                            ./deploy.exp "${DEPLOY_PASSWORD}" "${DEPLOY_USER}" "${REMOTE_HOST}" "${DOCKER_USER}" "${DOCKER_PASSWORD}" "${DOCKER_REGISTRY}" "${DEPLOY_PATH}"
+                            ./deploy.exp "$DEPLOY_PASSWORD" "$DEPLOY_USER" "$REMOTE_HOST" "$DOCKER_USER" "$DOCKER_PASSWORD" "$DOCKER_REGISTRY" "$DEPLOY_PATH"
 
                             # 安装 sshpass 用于非交互式 SSH 操作
                             apt-get install -y sshpass
                             
                             # 复制配置文件到远程服务器
-                            sshpass -p "${DEPLOY_PASSWORD}" scp docker-compose.yml ${DEPLOY_USER}@${REMOTE_HOST}:${DEPLOY_PATH}/
-                            sshpass -p "${DEPLOY_PASSWORD}" scp nginx.conf ${DEPLOY_USER}@${REMOTE_HOST}:${DEPLOY_PATH}/
+                            sshpass -p "$DEPLOY_PASSWORD" scp docker-compose.yml $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
+                            sshpass -p "$DEPLOY_PASSWORD" scp nginx.conf $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
 
                             # 在远程服务器上执行部署命令
-                            sshpass -p "${DEPLOY_PASSWORD}" ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${REMOTE_HOST} "cd ${DEPLOY_PATH} && \\
+                            sshpass -p "$DEPLOY_PASSWORD" ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
                                 # 更新 docker-compose.yml 中的镜像版本
-                                sudo -S sed -i 's|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|' docker-compose.yml && \\
-                                sudo -S sed -i 's|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|' docker-compose.yml && \\
+                                sudo -S sed -i 's|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
+                                sudo -S sed -i 's|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
                                 # 停止旧容器
                                 sudo -S docker-compose down && \\
                                 # 拉取新镜像
@@ -197,7 +197,7 @@ EOF
                                 sudo -S docker-compose up -d && \\
                                 # 清理未使用的镜像
                                 sudo -S docker image prune -f"
-                        """
+                        '''
                     }
                 }
             }
