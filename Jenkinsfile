@@ -107,13 +107,13 @@ pipeline {
         stage('部署到服务器') {
             steps {
                 script {
-                    // 使用凭证进行身份验证
+                    // 使用 CODING 凭证进行身份验证
                     withCredentials([
-                        // 服务器登录凭证
-                        usernamePassword(
-                            credentialsId: '34eb2da4-a0da-4b55-9317-62d6e8aad98a',
-                            usernameVariable: 'DEPLOY_USER',
-                            passwordVariable: 'DEPLOY_PASSWORD'
+                        // 服务器SSH凭证
+                        sshKey(
+                            credentialsId: '1753ab0e-51e5-40b8-bbc1-9a81d0b7da4d',  // CODING平台配置的SSH凭证ID
+                            passwordVariable: '',
+                            keyFileVariable: 'SSH_KEY'
                         ),
                         // Docker 制品库登录凭证
                         usernamePassword(
@@ -122,38 +122,33 @@ pipeline {
                             passwordVariable: 'DOCKER_PASSWORD'
                         )
                     ]) {
-                        // 使用 sshpass 进行远程操作
                         sh '''
-                            # 安装必要的工具
-                            apt-get update && apt-get install -y sshpass
-
                             # 设置 SSH 选项
-                            SSH_OPTS="-o StrictHostKeyChecking=no -o ConnectTimeout=30"
+                            SSH_OPTS="-i $SSH_KEY -o StrictHostKeyChecking=no -o ConnectTimeout=30"
                             
-                            echo "Setting up remote environment..."
+                            echo "正在设置远程环境..."
                             # 创建部署目录并设置权限
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S mkdir -p $DEPLOY_PATH"
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S chown -R $DEPLOY_USER:$DEPLOY_USER $DEPLOY_PATH"
+                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "sudo mkdir -p $DEPLOY_PATH && sudo chown $REMOTE_USER:$REMOTE_USER $DEPLOY_PATH"
                             
-                            echo "Copying configuration files..."
+                            echo "正在复制配置文件..."
                             # 复制配置文件到远程服务器
-                            sshpass -p "$DEPLOY_PASSWORD" scp $SSH_OPTS docker-compose.yml $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
-                            sshpass -p "$DEPLOY_PASSWORD" scp $SSH_OPTS nginx.conf $DEPLOY_USER@$REMOTE_HOST:$DEPLOY_PATH/
+                            scp $SSH_OPTS docker-compose.yml nginx.conf $REMOTE_USER@$REMOTE_HOST:$DEPLOY_PATH/
 
-                            echo "Logging into Docker registry..."
+                            echo "正在登录 Docker 制品库..."
                             # 在远程服务器上登录 Docker 制品库
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S docker login -u '$DOCKER_USER' -p '$DOCKER_PASSWORD' '$DOCKER_REGISTRY'"
+                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD $DOCKER_REGISTRY"
 
-                            echo "Updating configuration and deploying..."
+                            echo "正在更新配置和部署服务..."
                             # 更新配置并部署服务
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
-                                printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S bash -c '\\
-                                    sed -i \"s|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
-                                    sed -i \"s|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
-                                    docker-compose down && \\
-                                    docker-compose pull && \\
-                                    docker-compose up -d && \\
-                                    docker image prune -f'"
+                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
+                                sed -i \"s|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
+                                sed -i \"s|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
+                                docker-compose down && \\
+                                docker-compose pull && \\
+                                docker-compose up -d && \\
+                                docker image prune -f"
+
+                            echo "部署完成！"
                         '''
                     }
                 }
