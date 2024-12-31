@@ -8,8 +8,8 @@ pipeline {
 
     environment {
         DOCKER_REGISTRY = "${CCI_CURRENT_TEAM}-docker.pkg.${CCI_CURRENT_DOMAIN}"
-        DOCKER_IMAGE_NAME_SERVER = "${PROJECT_NAME.toLowerCase()}/server"
-        DOCKER_IMAGE_NAME_CLIENT = "${PROJECT_NAME.toLowerCase()}/client"
+        DOCKER_IMAGE_NAME_SERVER = "${PROJECT_NAME.toLowerCase()}/html2md/server"
+        DOCKER_IMAGE_NAME_CLIENT = "${PROJECT_NAME.toLowerCase()}/html2md/client"
         DOCKER_IMAGE_VERSION = "${GIT_TAG ?: GIT_COMMIT}"
         DEPLOY_PATH = "/www/wwwroot/html2md"
     }
@@ -54,6 +54,11 @@ pipeline {
         stage('构建镜像') {
             steps {
                 script {
+                    // 显示调试信息
+                    echo "Docker Registry: ${DOCKER_REGISTRY}"
+                    echo "Server Image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}"
+                    echo "Client Image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}"
+
                     docker.withRegistry(
                         "${CCI_CURRENT_WEB_PROTOCOL}://${DOCKER_REGISTRY}",
                         "${CODING_ARTIFACTS_CREDENTIALS_ID}"
