@@ -132,28 +132,38 @@ pipeline {
 #!/usr/bin/expect -f
 # 设置超时时间，-1 表示永不超时
 set timeout -1
+
+# 设置变量
+set deploy_password "${DEPLOY_PASSWORD}"
+set deploy_user "${DEPLOY_USER}"
+set remote_host "${REMOTE_HOST}"
+set docker_user "${DOCKER_USER}"
+set docker_password "${DOCKER_PASSWORD}"
+set docker_registry "${DOCKER_REGISTRY}"
+set deploy_path "${DEPLOY_PATH}"
+
 # 启动 SSH 连接，禁用主机密钥检查
-spawn ssh -o StrictHostKeyChecking=no ${DEPLOY_USER}@${REMOTE_HOST}
+spawn ssh -o StrictHostKeyChecking=no \$deploy_user@\$remote_host
 
 # 处理密码提示
 expect {
     "password:" {
-        send "${DEPLOY_PASSWORD}\\r"
+        send "\$deploy_password\\r"
         exp_continue
     }
     "\\\\$" {
-        send "sudo -S docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY}\\r"
+        send "sudo -S docker login -u \$docker_user -p \$docker_password \$docker_registry\\r"
     }
 }
 
 # 处理 sudo 密码提示和 Docker 登录结果
 expect {
-    "password for ${DEPLOY_USER}:" {
-        send "${DEPLOY_PASSWORD}\\r"
+    "password for \$deploy_user:" {
+        send "\$deploy_password\\r"
         exp_continue
     }
     "Login Succeeded" {
-        send "mkdir -p ${DEPLOY_PATH}\\r"
+        send "mkdir -p \$deploy_path\\r"
     }
 }
 
