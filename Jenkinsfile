@@ -131,9 +131,9 @@ pipeline {
                             SSH_OPTS="-o StrictHostKeyChecking=no -o ConnectTimeout=30"
                             
                             echo "Setting up remote environment..."
-                            # 创建部署目录并设置权限（使用 sudo 的显式密码输入）
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "sudo -S mkdir -p $DEPLOY_PATH" <<< "$DEPLOY_PASSWORD"
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "sudo -S chown -R $DEPLOY_USER:$DEPLOY_USER $DEPLOY_PATH" <<< "$DEPLOY_PASSWORD"
+                            # 创建部署目录并设置权限
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S mkdir -p $DEPLOY_PATH"
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S chown -R $DEPLOY_USER:$DEPLOY_USER $DEPLOY_PATH"
                             
                             echo "Copying configuration files..."
                             # 复制配置文件到远程服务器
@@ -142,17 +142,18 @@ pipeline {
 
                             echo "Logging into Docker registry..."
                             # 在远程服务器上登录 Docker 制品库
-                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "sudo -S docker login -u '$DOCKER_USER' -p '$DOCKER_PASSWORD' '$DOCKER_REGISTRY'" <<< "$DEPLOY_PASSWORD"
+                            sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S docker login -u '$DOCKER_USER' -p '$DOCKER_PASSWORD' '$DOCKER_REGISTRY'"
 
                             echo "Updating configuration and deploying..."
-                            # 更新配置并部署服务（分步执行）
+                            # 更新配置并部署服务
                             sshpass -p "$DEPLOY_PASSWORD" ssh $SSH_OPTS $DEPLOY_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
-                                sudo -S sed -i 's|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
-                                sudo -S sed -i 's|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|' docker-compose.yml && \\
-                                sudo -S docker-compose down && \\
-                                sudo -S docker-compose pull && \\
-                                sudo -S docker-compose up -d && \\
-                                sudo -S docker image prune -f" <<< "$DEPLOY_PASSWORD"
+                                printf '%s\\n' '$DEPLOY_PASSWORD' | sudo -S bash -c '\\
+                                    sed -i \"s|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
+                                    sed -i \"s|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
+                                    docker-compose down && \\
+                                    docker-compose pull && \\
+                                    docker-compose up -d && \\
+                                    docker image prune -f'"
                         '''
                     }
                 }
