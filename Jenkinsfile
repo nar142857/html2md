@@ -121,7 +121,8 @@ pipeline {
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: '~/.ssh/coding_deploy_key'
+                            identityFile: '~/.ssh/coding_deploy_key',
+                            allowAnyHosts: true
                         ], command: "sudo mkdir -p ${DEPLOY_PATH} && sudo chown ${REMOTE_USER}:${REMOTE_USER} ${DEPLOY_PATH}"
 
                         // 复制配置文件
@@ -129,14 +130,16 @@ pipeline {
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: '~/.ssh/coding_deploy_key'
+                            identityFile: '~/.ssh/coding_deploy_key',
+                            allowAnyHosts: true
                         ], from: 'docker-compose.yml', into: "${DEPLOY_PATH}"
 
                         sshPut remote: [
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: '~/.ssh/coding_deploy_key'
+                            identityFile: '~/.ssh/coding_deploy_key',
+                            allowAnyHosts: true
                         ], from: 'nginx.conf', into: "${DEPLOY_PATH}"
 
                         // 登录 Docker 制品库
@@ -144,7 +147,8 @@ pipeline {
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: '~/.ssh/coding_deploy_key'
+                            identityFile: '~/.ssh/coding_deploy_key',
+                            allowAnyHosts: true
                         ], command: "docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY}"
 
                         // 更新配置和部署服务
@@ -152,7 +156,8 @@ pipeline {
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: '~/.ssh/coding_deploy_key'
+                            identityFile: '~/.ssh/coding_deploy_key',
+                            allowAnyHosts: true
                         ], command: """
                             cd ${DEPLOY_PATH} && \
                             sed -i "s|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
