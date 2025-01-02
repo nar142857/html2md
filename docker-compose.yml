@@ -15,18 +15,6 @@ services:
     networks:
       - html2md-network
 
-  # 客户端
-  client:
-    image: yafd-docker.pkg.coding.net/yongaifadian/html2md/client:latest
-    container_name: html2md-client
-    restart: always
-    volumes:
-      - ${DEPLOY_PATH}/nginx.conf:/etc/nginx/conf.d/default.conf
-    ports:
-      - "80:80"
-    networks:
-      - html2md-network
-
 networks:
   html2md-network:
     driver: bridge 

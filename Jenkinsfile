@@ -78,7 +78,6 @@ pipeline {
                     // 输出调试信息，方便排查问题
                     echo "Docker Registry: ${DOCKER_REGISTRY}"
                     echo "Server Image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}"
-                    echo "Client Image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}"
 
                     // 登录 Docker 制品库并推送镜像
                     docker.withRegistry(
@@ -91,13 +90,6 @@ pipeline {
                             "--no-cache -f server/Dockerfile server"
                         )
                         serverImage.push()
-                        
-                        // 构建并推送客户端镜像
-                        def clientImage = docker.build(
-                            "${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}",
-                            "--no-cache -f client/Dockerfile client"
-                        )
-                        clientImage.push()
                     }
                 }
             }
@@ -121,28 +113,33 @@ pipeline {
                             apt-get update && apt-get install -y sshpass
                         '''
 
-                        // 创建部署目录和日志目录
+                        // 创建部署目录
                         sh """
-                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}/logs"
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}/logs && mkdir -p /www/wwwroot/youyuzhou.com/html2md"
+                        """
+
+                        // 部署前端文件
+                        sh """
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "rm -rf /www/wwwroot/youyuzhou.com/html2md/*"
+                            sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no -r client/dist/* ecs-user@${REMOTE_HOST}:/www/wwwroot/youyuzhou.com/html2md/
                         """
 
                         // 复制配置文件
                         sh """
                             sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no docker-compose.yml ecs-user@${REMOTE_HOST}:${DEPLOY_PATH}/
-                            sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no nginx.conf ecs-user@${REMOTE_HOST}:${DEPLOY_PATH}/
                         """
 
-                        // 登录 Docker 制品库并部署服务
+                        // 登录 Docker 制品库并部署服务端
                         sh """
                             sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} 'cd ${DEPLOY_PATH} && \
                             export DEPLOY_PATH=${DEPLOY_PATH} && \
                             docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY} && \
                             sed -i "s|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
-                            sed -i "s|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
                             docker-compose down && \
                             docker-compose pull && \
                             docker-compose up -d && \
-                            docker image prune -f'
+                            docker image prune -f && \
+                            chown -R ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md'
                         """
                     }
                 }
