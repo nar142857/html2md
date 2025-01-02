@@ -17,7 +17,6 @@ pipeline {
         DOCKER_REGISTRY = "${CCI_CURRENT_TEAM}-docker.pkg.${CCI_CURRENT_DOMAIN}"
         // Docker 镜像名称，包含项目名和服务名
         DOCKER_IMAGE_NAME_SERVER = "${PROJECT_NAME.toLowerCase()}/html2md/server"
-        DOCKER_IMAGE_NAME_CLIENT = "${PROJECT_NAME.toLowerCase()}/html2md/client"
         // Docker 镜像版本，优先使用 Git Tag，没有则使用 Commit ID
         DOCKER_IMAGE_VERSION = "${GIT_TAG ?: GIT_COMMIT}"
         // 部署目标路径
