@@ -159,7 +159,7 @@ async function convertToMarkdown() {
   error.value = ''
 
   try {
-    const response = await fetch('http://localhost:7001/convert', {
+    const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/convert`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

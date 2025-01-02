@@ -1,0 +1,61 @@
+server {
+    listen 80;
+    server_name youyuzhou.com www.youyuzhou.com;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name youyuzhou.com www.youyuzhou.com;
+
+    ssl_certificate /www/server/panel/vhost/cert/youyuzhou.com/fullchain.pem;
+    ssl_certificate_key /www/server/panel/vhost/cert/youyuzhou.com/privkey.pem;
+
+    # SSL 配置
+    ssl_session_timeout 5m;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    ssl_ciphers EECDH+CHACHA20:EECDH+AES128:RSA+AES128:EECDH+AES256:RSA+AES256:EECDH+3DES:RSA+3DES:!MD5;
+    ssl_session_cache builtin:1000 shared:SSL:10m;
+
+    # 安全头
+    add_header Strict-Transport-Security 'max-age=31536000';
+    add_header X-XSS-Protection '1; mode=block';
+    add_header X-Frame-Options 'SAMEORIGIN';
+    add_header X-Content-Type-Options 'nosniff';
+
+    root /www/wwwroot/youyuzhou.com;
+    index index.html index.htm;
+
+    # HTML2MD 前端
+    location /html2md {
+        alias /www/wwwroot/youyuzhou.com/html2md;
+        index index.html;
+        try_files $uri $uri/ /html2md/index.html;
+
+        # 正确设置 JavaScript 文件的 MIME 类型
+        location ~* \.js$ {
+            add_header Content-Type application/javascript;
+        }
+    }
+
+    # HTML2MD API 代理
+    location /html2md/api {
+        proxy_pass http://127.0.0.1:7001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # 移除 /html2md/api 前缀
+        rewrite ^/html2md/api(/.*)$ $1 break;
+    }
+
+    # 其他配置...
+    access_log /www/wwwlogs/youyuzhou.com.log;
+    error_log /www/wwwlogs/youyuzhou.com.error.log;
+} 
