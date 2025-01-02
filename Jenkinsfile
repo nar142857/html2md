@@ -109,12 +109,6 @@ pipeline {
                 script {
                     // 使用 CODING 凭证进行身份验证
                     withCredentials([
-                        // 服务器SSH凭证
-                        sshUserPrivateKey(
-                            credentialsId: '1753ab0e-51e5-40b8-bbc1-9a81d0b7da4d',
-                            keyFileVariable: 'SSH_KEY',
-                            usernameVariable: 'SSH_USER'
-                        ),
                         // Docker 制品库登录凭证
                         usernamePassword(
                             credentialsId: "${CODING_ARTIFACTS_CREDENTIALS_ID}",
@@ -122,34 +116,52 @@ pipeline {
                             passwordVariable: 'DOCKER_PASSWORD'
                         )
                     ]) {
-                        sh '''
-                            # 设置 SSH 选项
-                            SSH_OPTS="-i $SSH_KEY -o StrictHostKeyChecking=no -o ConnectTimeout=30"
-                            
-                            echo "正在设置远程环境..."
-                            # 创建部署目录并设置权限
-                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "sudo mkdir -p $DEPLOY_PATH && sudo chown $REMOTE_USER:$REMOTE_USER $DEPLOY_PATH"
-                            
-                            echo "正在复制配置文件..."
-                            # 复制配置文件到远程服务器
-                            scp $SSH_OPTS docker-compose.yml nginx.conf $REMOTE_USER@$REMOTE_HOST:$DEPLOY_PATH/
+                        // 创建部署目录
+                        sshCommand remote: [
+                            name: 'deploy-server',
+                            host: "${REMOTE_HOST}",
+                            user: "${REMOTE_USER}",
+                            identityFile: '~/.ssh/coding_deploy_key'
+                        ], command: "sudo mkdir -p ${DEPLOY_PATH} && sudo chown ${REMOTE_USER}:${REMOTE_USER} ${DEPLOY_PATH}"
 
-                            echo "正在登录 Docker 制品库..."
-                            # 在远程服务器上登录 Docker 制品库
-                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "docker login -u $DOCKER_USER -p $DOCKER_PASSWORD $DOCKER_REGISTRY"
+                        // 复制配置文件
+                        sshPut remote: [
+                            name: 'deploy-server',
+                            host: "${REMOTE_HOST}",
+                            user: "${REMOTE_USER}",
+                            identityFile: '~/.ssh/coding_deploy_key'
+                        ], from: 'docker-compose.yml', into: "${DEPLOY_PATH}"
 
-                            echo "正在更新配置和部署服务..."
-                            # 更新配置并部署服务
-                            ssh $SSH_OPTS $REMOTE_USER@$REMOTE_HOST "cd $DEPLOY_PATH && \\
-                                sed -i \"s|image: .*server:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_SERVER:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
-                                sed -i \"s|image: .*client:.*|image: $DOCKER_REGISTRY/$DOCKER_IMAGE_NAME_CLIENT:$DOCKER_IMAGE_VERSION|\" docker-compose.yml && \\
-                                docker-compose down && \\
-                                docker-compose pull && \\
-                                docker-compose up -d && \\
-                                docker image prune -f"
+                        sshPut remote: [
+                            name: 'deploy-server',
+                            host: "${REMOTE_HOST}",
+                            user: "${REMOTE_USER}",
+                            identityFile: '~/.ssh/coding_deploy_key'
+                        ], from: 'nginx.conf', into: "${DEPLOY_PATH}"
 
-                            echo "部署完成！"
-                        '''
+                        // 登录 Docker 制品库
+                        sshCommand remote: [
+                            name: 'deploy-server',
+                            host: "${REMOTE_HOST}",
+                            user: "${REMOTE_USER}",
+                            identityFile: '~/.ssh/coding_deploy_key'
+                        ], command: "docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY}"
+
+                        // 更新配置和部署服务
+                        sshCommand remote: [
+                            name: 'deploy-server',
+                            host: "${REMOTE_HOST}",
+                            user: "${REMOTE_USER}",
+                            identityFile: '~/.ssh/coding_deploy_key'
+                        ], command: """
+                            cd ${DEPLOY_PATH} && \
+                            sed -i "s|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
+                            sed -i "s|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
+                            docker-compose down && \
+                            docker-compose pull && \
+                            docker-compose up -d && \
+                            docker image prune -f
+                        """
                     }
                 }
             }
