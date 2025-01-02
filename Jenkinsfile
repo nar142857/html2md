@@ -88,14 +88,14 @@ pipeline {
                         // 构建并推送服务端镜像
                         def serverImage = docker.build(
                             "${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}",
-                            "-f server/Dockerfile server"
+                            "--no-cache -f server/Dockerfile server"
                         )
                         serverImage.push()
                         
                         // 构建并推送客户端镜像
                         def clientImage = docker.build(
                             "${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}",
-                            "-f client/Dockerfile client"
+                            "--no-cache -f client/Dockerfile client"
                         )
                         clientImage.push()
                     }
