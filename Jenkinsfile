@@ -111,7 +111,7 @@ pipeline {
                     withCredentials([
                         // 服务器登录凭证
                         usernamePassword(
-                            credentialsId: '34eb2da4-a0da-4b55-9317-62d6e8aad98a',  // 需要在 CODING 平台配置的服务器登录凭证
+                            credentialsId: '34eb2da4-a0da-4b55-9317-62d6e8aad98a',
                             usernameVariable: 'DEPLOY_USER',
                             passwordVariable: 'DEPLOY_PASSWORD'
                         ),
@@ -122,33 +122,31 @@ pipeline {
                             passwordVariable: 'DOCKER_PASSWORD'
                         )
                     ]) {
-                        // 安装 sshpass
-                        sh '''
-                            apt-get update && apt-get install -y sshpass
-                        '''
+                        // 使用 CODING 的 SSH 步骤
+                        sshagent(credentials: ['34eb2da4-a0da-4b55-9317-62d6e8aad98a']) {
+                            // 创建部署目录
+                            sh """
+                                ssh -o StrictHostKeyChecking=no ${REMOTE_USER}@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}"
+                            """
 
-                        // 创建部署目录
-                        sh """
-                            sshpass -p "\$DEPLOY_PASSWORD" ssh -o StrictHostKeyChecking=no \$DEPLOY_USER@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}"
-                        """
+                            // 复制配置文件
+                            sh """
+                                scp -o StrictHostKeyChecking=no docker-compose.yml ${REMOTE_USER}@${REMOTE_HOST}:${DEPLOY_PATH}/
+                                scp -o StrictHostKeyChecking=no nginx.conf ${REMOTE_USER}@${REMOTE_HOST}:${DEPLOY_PATH}/
+                            """
 
-                        // 复制配置文件
-                        sh """
-                            sshpass -p "\$DEPLOY_PASSWORD" scp -o StrictHostKeyChecking=no docker-compose.yml \$DEPLOY_USER@${REMOTE_HOST}:${DEPLOY_PATH}/
-                            sshpass -p "\$DEPLOY_PASSWORD" scp -o StrictHostKeyChecking=no nginx.conf \$DEPLOY_USER@${REMOTE_HOST}:${DEPLOY_PATH}/
-                        """
-
-                        // 登录 Docker 制品库并部署服务
-                        sh """
-                            sshpass -p "\$DEPLOY_PASSWORD" ssh -o StrictHostKeyChecking=no \$DEPLOY_USER@${REMOTE_HOST} "cd ${DEPLOY_PATH} && \
+                            // 登录 Docker 制品库并部署服务
+                            sh """
+                                ssh -o StrictHostKeyChecking=no ${REMOTE_USER}@${REMOTE_HOST} 'cd ${DEPLOY_PATH} && \
                                 docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY} && \
-                                sed -i 's|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|' docker-compose.yml && \
-                                sed -i 's|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|' docker-compose.yml && \
+                                sed -i "s|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
+                                sed -i "s|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
                                 docker-compose down && \
                                 docker-compose pull && \
                                 docker-compose up -d && \
-                                docker image prune -f"
-                        """
+                                docker image prune -f'
+                            """
+                        }
                     }
                 }
             }
