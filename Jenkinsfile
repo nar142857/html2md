@@ -114,12 +114,13 @@ pipeline {
 
                         // 创建部署目录
                         sh """
-                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}/logs && mkdir -p /www/wwwroot/youyuzhou.com/html2md"
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo mkdir -p ${DEPLOY_PATH}/logs && sudo mkdir -p /www/wwwroot/youyuzhou.com/html2md"
                         """
 
                         // 部署前端文件
                         sh """
-                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "rm -rf /www/wwwroot/youyuzhou.com/html2md/*"
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo rm -rf /www/wwwroot/youyuzhou.com/html2md/*"
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo chown ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md"
                             sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no -r client/dist/* ecs-user@${REMOTE_HOST}:/www/wwwroot/youyuzhou.com/html2md/
                         """
 
@@ -138,7 +139,7 @@ pipeline {
                             docker-compose pull && \
                             docker-compose up -d && \
                             docker image prune -f && \
-                            chown -R ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md'
+                            sudo chown -R ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md'
                         """
                     }
                 }
