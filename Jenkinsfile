@@ -21,7 +21,7 @@ pipeline {
         // Docker 镜像版本，优先使用 Git Tag，没有则使用 Commit ID
         DOCKER_IMAGE_VERSION = "${GIT_TAG ?: GIT_COMMIT}"
         // 部署目标路径
-        DEPLOY_PATH = "/www/wwwroot/html2md"
+        DEPLOY_PATH = "/home/ecs-user/html2md"
         // 远程服务器信息
         REMOTE_HOST = "47.101.210.21"
         REMOTE_USER = "ecs-user"
