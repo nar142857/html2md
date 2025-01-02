@@ -120,8 +120,8 @@ pipeline {
                         // 部署前端文件
                         sh """
                             sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo rm -rf /www/wwwroot/youyuzhou.com/html2md/*"
-                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo chown ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md/dist"
-                            sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no -r client/dist/* ecs-user@${REMOTE_HOST}:/www/wwwroot/youyuzhou.com/html2md/dist
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "sudo chown ecs-user:ecs-user /www/wwwroot/youyuzhou.com/html2md/dist/"
+                            sshpass -p 'Narc.1991' scp -o StrictHostKeyChecking=no -r client/dist/* ecs-user@${REMOTE_HOST}:/www/wwwroot/youyuzhou.com/html2md/dist/
                         """
 
                         // 复制配置文件
