@@ -170,10 +170,16 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                     ]) {
                         // 将SSH密钥写入临时文件
                         sh '''
-                            SSH_DIR="$HOME/.ssh"
-                            mkdir -p "$SSH_DIR"
-                            echo "$SSH_PRIVATE_KEY" > "$SSH_DIR/deploy_key"
-                            chmod 600 "$SSH_DIR/deploy_key"
+                            # 输出当前用户和工作目录，用于调试
+                            echo "Current user: $(whoami)"
+                            echo "Current directory: $PWD"
+                            
+                            # 在当前目录创建临时的 SSH 密钥文件
+                            echo "$SSH_PRIVATE_KEY" > deploy_key
+                            chmod 600 deploy_key
+                            
+                            # 测试 SSH 密钥文件是否创建成功
+                            ls -la deploy_key
                         '''
 
                         // 创建部署目录
@@ -181,7 +187,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$HOME/.ssh/deploy_key",
+                            identityFile: "$PWD/deploy_key",
                             allowAnyHosts: true
                         ], command: "mkdir -p ${DEPLOY_PATH}"
 
@@ -190,7 +196,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$HOME/.ssh/deploy_key",
+                            identityFile: "$PWD/deploy_key",
                             allowAnyHosts: true
                         ], from: 'docker-compose.yml', into: "${DEPLOY_PATH}"
 
@@ -198,7 +204,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$HOME/.ssh/deploy_key",
+                            identityFile: "$PWD/deploy_key",
                             allowAnyHosts: true
                         ], from: 'nginx.conf', into: "${DEPLOY_PATH}"
 
@@ -207,7 +213,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$HOME/.ssh/deploy_key",
+                            identityFile: "$PWD/deploy_key",
                             allowAnyHosts: true
                         ], command: "docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY}"
 
@@ -216,7 +222,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$HOME/.ssh/deploy_key",
+                            identityFile: "$PWD/deploy_key",
                             allowAnyHosts: true
                         ], command: """
                             cd ${DEPLOY_PATH} && \
@@ -229,7 +235,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                         """
 
                         // 清理SSH密钥
-                        sh 'rm -f "$HOME/.ssh/deploy_key"'
+                        sh 'rm -f deploy_key'
                     }
                 }
             }
