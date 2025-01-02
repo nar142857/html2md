@@ -121,9 +121,9 @@ pipeline {
                             apt-get update && apt-get install -y sshpass
                         '''
 
-                        // 创建部署目录
+                        // 创建部署目录和日志目录
                         sh """
-                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}"
+                            sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} "mkdir -p ${DEPLOY_PATH}/logs"
                         """
 
                         // 复制配置文件
@@ -135,6 +135,7 @@ pipeline {
                         // 登录 Docker 制品库并部署服务
                         sh """
                             sshpass -p 'Narc.1991' ssh -o StrictHostKeyChecking=no ecs-user@${REMOTE_HOST} 'cd ${DEPLOY_PATH} && \
+                            export DEPLOY_PATH=${DEPLOY_PATH} && \
                             docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY} && \
                             sed -i "s|image: .*server:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_SERVER}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
                             sed -i "s|image: .*client:.*|image: ${DOCKER_REGISTRY}/${DOCKER_IMAGE_NAME_CLIENT}:${DOCKER_IMAGE_VERSION}|" docker-compose.yml && \
