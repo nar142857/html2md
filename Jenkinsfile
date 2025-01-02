@@ -180,14 +180,20 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             
                             # 测试 SSH 密钥文件是否创建成功
                             ls -la deploy_key
+                            
+                            # 存储当前目录路径供后续使用
+                            echo "$PWD" > pwd.txt
                         '''
+
+                        // 读取当前目录路径
+                        def currentDir = sh(script: 'cat pwd.txt', returnStdout: true).trim()
 
                         // 创建部署目录
                         sshCommand remote: [
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$PWD/deploy_key",
+                            identityFile: "${currentDir}/deploy_key",
                             allowAnyHosts: true
                         ], command: "mkdir -p ${DEPLOY_PATH}"
 
@@ -196,7 +202,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$PWD/deploy_key",
+                            identityFile: "${currentDir}/deploy_key",
                             allowAnyHosts: true
                         ], from: 'docker-compose.yml', into: "${DEPLOY_PATH}"
 
@@ -204,7 +210,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$PWD/deploy_key",
+                            identityFile: "${currentDir}/deploy_key",
                             allowAnyHosts: true
                         ], from: 'nginx.conf', into: "${DEPLOY_PATH}"
 
@@ -213,7 +219,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$PWD/deploy_key",
+                            identityFile: "${currentDir}/deploy_key",
                             allowAnyHosts: true
                         ], command: "docker login -u ${DOCKER_USER} -p ${DOCKER_PASSWORD} ${DOCKER_REGISTRY}"
 
@@ -222,7 +228,7 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             name: 'deploy-server',
                             host: "${REMOTE_HOST}",
                             user: "${REMOTE_USER}",
-                            identityFile: "$PWD/deploy_key",
+                            identityFile: "${currentDir}/deploy_key",
                             allowAnyHosts: true
                         ], command: """
                             cd ${DEPLOY_PATH} && \
@@ -234,8 +240,10 @@ hqe4FceBPEUAAAARY29kaW5nLWRlcGxveS1rZXkBAg==
                             docker image prune -f
                         """
 
-                        // 清理SSH密钥
-                        sh 'rm -f deploy_key'
+                        // 清理临时文件
+                        sh '''
+                            rm -f deploy_key pwd.txt
+                        '''
                     }
                 }
             }
