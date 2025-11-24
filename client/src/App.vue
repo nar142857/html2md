@@ -158,8 +158,11 @@ async function convertToMarkdown() {
   converting.value = true
   error.value = ''
 
+  // 获取API基础URL，如果没有设置则使用默认值
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:7001'
+
   try {
-    const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/convert`, {
+    const response = await fetch(`${apiBaseUrl}/convert`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
