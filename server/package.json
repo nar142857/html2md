@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "jest",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "deploy:worker": "wrangler deploy",
+    "dev:worker": "wrangler dev"
   },
   "keywords": [
     "html",
@@ -29,6 +31,7 @@
     "turndown": "7.1.2"
   },
   "devDependencies": {
-    "jest": "29.7.0"
+    "jest": "29.7.0",
+    "wrangler": "^4.50.0"
   }
 }
